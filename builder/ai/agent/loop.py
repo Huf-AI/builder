@@ -69,6 +69,18 @@ class AgentRunner:
 		registry: ToolRegistry | None = None,
 		system_prompt: str | None = None,
 	):
+		# Wire to HUF if installed and configured
+		if "huf" in frappe.get_installed_apps():
+			try:
+				if frappe.db.exists("Agent", "Page Builder Assistant"):
+					agent_doc = frappe.get_doc("Agent", "Page Builder Assistant")
+					if agent_doc.instructions:
+						system_prompt = agent_doc.instructions
+					if agent_doc.model:
+						model = agent_doc.model
+			except Exception:
+				pass
+
 		self.prompt = prompt
 		self.page_context_json = page_context_json
 		self.model = model

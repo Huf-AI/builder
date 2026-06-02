@@ -1,0 +1,23 @@
+{
+  "tool_name": "update_block",
+  "description": "Make targeted updates to an existing block on the page, such as changing styling, text content, or setting component variables.",
+  "types": "Client Side Tool",
+  "tool_type": "Generation",
+  "function_name": "updateBlock",
+  "parameters": [
+    {
+      "label": "Block ID",
+      "fieldname": "blockId",
+      "type": "string",
+      "required": 1,
+      "description": "The unique ID of the block to edit."
+    },
+    {
+      "label": "Changes",
+      "fieldname": "changes",
+      "type": "object",
+      "required": 1,
+      "description": "A JSON object containing the properties or styles to merge."
+    }
+  ]
+}

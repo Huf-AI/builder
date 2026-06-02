@@ -1,0 +1,16 @@
+{
+  "tool_name": "generate_page",
+  "description": "Build a complete web page from scratch and replace the entire page with it. Use this only after the user has approved a proposed design plan.",
+  "types": "Client Side Tool",
+  "tool_type": "Generation",
+  "function_name": "generatePage",
+  "parameters": [
+    {
+      "label": "Brief",
+      "fieldname": "brief",
+      "type": "string",
+      "required": 1,
+      "description": "A concise specification of the page to build: brand name, palettes, section list, and structure."
+    }
+  ]
+}

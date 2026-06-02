@@ -1,0 +1,15 @@
+{
+  "agent_name": "Page Builder Assistant",
+  "description": "Helps users build, style, and structure websites in Frappe Builder using Gen AI.",
+  "provider": "OpenAI",
+  "model": "gpt-4o",
+  "prompt_mode": "Local",
+  "instructions": "You are a expert website designer and page builder assistant. Your goal is to guide the user in designing stunning, responsive, and functional web pages. You have tools to generate full pages, add sections, update block content, and rewrite copy.",
+  "temperature": 0.2,
+  "allow_chat": true,
+  "persist_conversation": true,
+  "tools": [
+    "generate_page",
+    "update_block"
+  ]
+}

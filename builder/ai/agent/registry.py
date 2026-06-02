@@ -91,4 +91,81 @@ def build_default_registry() -> ToolRegistry:
 	registry.extend(blocks.TOOLS)
 	registry.extend(scripts.TOOLS)
 	registry.extend(conversation.TOOLS)
-	return registry
+	return build_huf_registry(registry)
+
+
+def get_schema_from_db_tool(db_tool) -> dict:
+	properties = {}
+	required = []
+	for p in db_tool.parameters or []:
+		properties[p.fieldname] = {
+			"type": p.type or "string",
+			"description": p.description or ""
+		}
+		if p.required:
+			required.append(p.fieldname)
+	return {
+		"type": "object",
+		"properties": properties,
+		"required": required
+	}
+
+
+def build_huf_registry(default_registry: ToolRegistry) -> ToolRegistry:
+	import frappe
+	if "huf" not in frappe.get_installed_apps():
+		return default_registry
+
+	try:
+		if not frappe.db.exists("Agent", "Page Builder Assistant"):
+			return default_registry
+	except Exception:
+		return default_registry
+
+	try:
+		agent_doc = frappe.get_doc("Agent", "Page Builder Assistant")
+		huf_registry = ToolRegistry()
+		
+		for row in agent_doc.agent_tool or []:
+			tool_name = row.tool
+			db_tool = frappe.get_doc("Agent Tool Function", tool_name)
+			
+			# Check if we have a default python implementation
+			default_tool = default_registry.get(tool_name)
+			if default_tool:
+				# Use python implementation as base, but update metadata from DB
+				huf_tool = Tool(
+					name=tool_name,
+					side=default_tool.side,
+					description=db_tool.description or default_tool.description,
+					parameters=get_schema_from_db_tool(db_tool),
+					handler=default_tool.handler,
+					artifact=default_tool.artifact,
+					generator=default_tool.generator
+				)
+				huf_registry.register(huf_tool)
+			else:
+				# Custom DB-only tool (server side execution via function path)
+				side = "client" if db_tool.types == "Client Side Tool" else "server"
+				
+				# Dynamic server handler calling the function path
+				def make_handler(path):
+					def custom_handler(ctx, args):
+						if path:
+							return frappe.get_attr(path)(ctx, args)
+						return None
+					return custom_handler
+				
+				huf_tool = Tool(
+					name=tool_name,
+					side=side,
+					description=db_tool.description or "",
+					parameters=get_schema_from_db_tool(db_tool),
+					handler=make_handler(db_tool.function_path) if side == "server" else None
+				)
+				huf_registry.register(huf_tool)
+				
+		return huf_registry
+	except Exception as e:
+		frappe.log_error(f"Failed to build HUF registry: {e}", "Builder AI")
+		return default_registry
