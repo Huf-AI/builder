@@ -1,8 +1,9 @@
+import frappe
 from typing import ClassVar
 
 
 class ModelRegistry:
-	AVAILABLE: ClassVar[list] = [
+	FALLBACK_AVAILABLE: ClassVar[list] = [
 		{
 			"provider": "openrouter",
 			"models": [
@@ -73,12 +74,38 @@ class ModelRegistry:
 	}
 
 	@classmethod
+	def get_available(cls) -> list:
+		try:
+			if "huf" in frappe.get_installed_apps():
+				# Fetch Text modality models from HUF AI Model
+				db_models = frappe.get_all("AI Model", filters={"modalities": "Text"}, fields=["model_name", "provider"])
+				if db_models:
+					by_provider = {}
+					for m in db_models:
+						p = m["provider"].lower()
+						group = by_provider.setdefault(p, {"provider": p, "models": []})
+						group["models"].append({
+							"name": m["model_name"],
+							"label": cls.clean_model_label(m["model_name"]),
+							"max_tokens": 200000,
+							"vision": True,
+						})
+					return list(by_provider.values())
+		except Exception:
+			pass
+		return cls.FALLBACK_AVAILABLE
+
+	@classmethod
+	def clean_model_label(cls, model_name: str) -> str:
+		return model_name.removeprefix("openrouter/").replace("/", " ").replace("-", " ").title()
+
+	@classmethod
 	def get_label(cls, model_name: str) -> str:
-		for provider in cls.AVAILABLE:
+		for provider in cls.get_available():
 			for m in provider["models"]:
 				if m["name"] == model_name:
 					return m["label"]
-		return model_name.removeprefix("openrouter/").replace("/", " ").replace("-", " ").title()
+		return cls.clean_model_label(model_name)
 
 	@classmethod
 	def detect_provider(cls, model: str) -> str | None:
@@ -99,4 +126,4 @@ class ModelRegistry:
 
 	@classmethod
 	def is_known_model(cls, model: str) -> bool:
-		return any(m["name"] == model for provider in cls.AVAILABLE for m in provider["models"])
+		return any(m["name"] == model for provider in cls.get_available() for m in provider["models"])

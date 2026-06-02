@@ -97,7 +97,7 @@ def cancel(session_id: str):
 @frappe.whitelist()
 @has_page_write()
 def get_ai_models():
-	return ModelRegistry.AVAILABLE
+	return ModelRegistry.get_available()
 
 
 @frappe.whitelist()
